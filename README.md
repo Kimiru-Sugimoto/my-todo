@@ -33,3 +33,7 @@ http://localhost:8080 を開く。
 ## 本番利用時の注意
 
 HTTPS で公開する場合は `.env` の `COOKIE_SECURE=true` にしてください。
+
+## 仕様書
+
+[docs/README.md](docs/README.md) を参照してください。
