@@ -1,10 +1,11 @@
 const $ = id => document.getElementById(id);
-const authSection = $("auth"), appSection = $("app");
+const sections = { welcome: $("welcome"), auth: $("auth"), app: $("app") };
 const authForm = $("auth-form"), authError = $("auth-error");
 const form = $("form"), input = $("input"), list = $("list"), count = $("count");
 
 let mode = "signup";
 let items = [];
+let currentUser = null;
 
 // ---------- API ----------
 async function api(method, path, body) {
@@ -54,25 +55,47 @@ authForm.addEventListener("submit", async e => {
 
 $("tab-signup").addEventListener("click", () => setMode("signup"));
 $("tab-login").addEventListener("click", () => setMode("login"));
-$("logout").addEventListener("click", async () => {
+$("logout").addEventListener("click", logout);
+$("auth-back").addEventListener("click", () => showWelcome(currentUser));
+
+async function logout() {
   try { await api("POST", "/logout"); } catch {}
   items = [];
-  showAuth();
-});
+  showWelcome(null);
+}
 
-function showAuth() {
-  appSection.hidden = true;
-  authSection.hidden = false;
-  setMode("signup");
+// ---------- screens ----------
+function show(name) {
+  for (const [key, el] of Object.entries(sections)) el.hidden = key !== name;
+}
+
+function showWelcome(user) {
+  currentUser = user;
+  $("welcome-guest").hidden = !!user;
+  $("welcome-user").hidden = !user;
+  if (user) $("welcome-greeting").textContent = `こんにちは、${user.name} さん`;
+  show("welcome");
+}
+
+function showAuth(nextMode) {
+  setMode(nextMode);
+  show("auth");
 }
 
 async function start(user) {
+  currentUser = user;
   $("whoami").textContent = `${user.name} さん`;
   items = await api("GET", "/todos");
-  authSection.hidden = true;
-  appSection.hidden = false;
+  show("app");
   render();
 }
+
+$("welcome-login").addEventListener("click", () => showAuth("login"));
+$("welcome-signup").addEventListener("click", () => showAuth("signup"));
+$("welcome-logout").addEventListener("click", logout);
+$("welcome-continue").addEventListener("click", async () => {
+  try { await start(currentUser); } catch { showWelcome(null); }
+});
 
 // ---------- todos ----------
 function render() {
@@ -111,7 +134,7 @@ async function act(fn) {
   try {
     await fn();
   } catch (err) {
-    if (err.status === 401) return showAuth();
+    if (err.status === 401) return showWelcome(null);
     alert(err.message);
   }
   render();
@@ -128,4 +151,4 @@ form.addEventListener("submit", e => {
 });
 
 // ---------- boot ----------
-api("GET", "/me").then(({ user }) => start(user)).catch(showAuth);
+api("GET", "/me").then(({ user }) => showWelcome(user)).catch(() => showWelcome(null));

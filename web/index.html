@@ -8,9 +8,26 @@
 </head>
 <body>
   <main>
-    <h1>My Todo</h1>
+    <section id="welcome" class="welcome" hidden>
+      <h1>My Todo</h1>
+      <p class="tagline">やることを、シンプルに。</p>
+
+      <div id="welcome-guest" class="welcome-actions" hidden>
+        <button type="button" id="welcome-login" class="primary">ログイン</button>
+        <button type="button" id="welcome-signup">新規登録</button>
+      </div>
+
+      <div id="welcome-user" hidden>
+        <p id="welcome-greeting" class="greeting"></p>
+        <div class="welcome-actions">
+          <button type="button" id="welcome-continue" class="primary">続ける</button>
+          <button type="button" id="welcome-logout">ログアウト</button>
+        </div>
+      </div>
+    </section>
 
     <section id="auth" hidden>
+      <p><button type="button" id="auth-back" class="link">← 戻る</button></p>
       <div class="tabs">
         <button type="button" id="tab-signup" class="active">サインアップ</button>
         <button type="button" id="tab-login">ログイン</button>
@@ -32,6 +49,7 @@
     </section>
 
     <section id="app" hidden>
+      <h1 class="app-title">My Todo</h1>
       <p class="user-bar"><span id="whoami"></span> <button type="button" id="logout">ログアウト</button></p>
       <form id="form">
         <input id="input" type="text" placeholder="やることを入力" autocomplete="off" required>
