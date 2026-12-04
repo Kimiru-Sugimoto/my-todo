@@ -9,12 +9,37 @@
 <body>
   <main>
     <h1>My Todo</h1>
-    <form id="form">
-      <input id="input" type="text" placeholder="やることを入力" autocomplete="off" required>
-      <button type="submit">追加</button>
-    </form>
-    <ul id="list"></ul>
-    <p id="count"></p>
+
+    <section id="auth" hidden>
+      <div class="tabs">
+        <button type="button" id="tab-signup" class="active">サインアップ</button>
+        <button type="button" id="tab-login">ログイン</button>
+      </div>
+      <form id="auth-form" class="stack">
+        <label>ユーザー名
+          <input id="username" type="text" autocomplete="username" required minlength="3" maxlength="32">
+        </label>
+        <label>パスワード(8文字以上)
+          <input id="password" type="password" autocomplete="new-password" required minlength="8">
+        </label>
+        <label id="confirm-row">パスワード(確認)
+          <input id="confirm" type="password" autocomplete="new-password" required minlength="8">
+        </label>
+        <button type="submit" id="auth-submit">サインアップ</button>
+        <p id="auth-error" role="alert"></p>
+      </form>
+      <p class="note">アカウント情報はこのブラウザ内にのみ保存されます(サーバーには送信されません)。</p>
+    </section>
+
+    <section id="app" hidden>
+      <p class="user-bar"><span id="whoami"></span> <button type="button" id="logout">ログアウト</button></p>
+      <form id="form">
+        <input id="input" type="text" placeholder="やることを入力" autocomplete="off" required>
+        <button type="submit">追加</button>
+      </form>
+      <ul id="list"></ul>
+      <p id="count"></p>
+    </section>
   </main>
   <script src="app.js"></script>
 </body>
