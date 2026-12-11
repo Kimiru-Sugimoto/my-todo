@@ -58,8 +58,8 @@ Get-Content backup.sql | docker compose exec -T db psql -U todo -d todo
 
 優先度の高い順。各項目は独立した PR にする。
 
-1. DB 列の追加(`due_date`、`priority`、`tags`)と Todo API の拡張、本文の編集
-2. UI の拡張(期限日・優先度・タグの入力と表示、行内編集、絞り込み)
+1. 【完了】Todo の状態(未着手/進行中/完了)・期限・編集、状態別グループ表示、自分の Todo のみの一覧
+2. 優先度・タグの追加(DB 列、API、UI)とタグでの絞り込み
 3. ログイン試行制限(`failed_logins`、`locked_until`、429)
 4. `token_version` の導入、パスワード変更、アカウント削除、アカウント設定画面
 5. 自動テスト(API の結合テスト)と CI(GitHub Actions)の導入

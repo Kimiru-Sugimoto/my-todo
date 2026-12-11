@@ -51,12 +51,16 @@
     <section id="app" hidden>
       <h1 class="app-title">My Todo</h1>
       <p class="user-bar"><span id="whoami"></span> <button type="button" id="logout">ログアウト</button></p>
-      <form id="form">
-        <input id="input" type="text" placeholder="やることを入力" autocomplete="off" required>
+      <form id="form" class="add-form">
+        <label class="grow">タイトル(必須)
+          <input id="input" type="text" maxlength="200" placeholder="やること" autocomplete="off" required>
+        </label>
+        <label>期限(任意)
+          <input id="due" type="date">
+        </label>
         <button type="submit">追加</button>
       </form>
-      <ul id="list"></ul>
-      <p id="count"></p>
+      <div id="groups"></div>
     </section>
   </main>
   <script src="app.js"></script>
