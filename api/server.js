@@ -81,24 +81,63 @@ app.post("/api/logout", (req, res) => {
 app.get("/api/me", auth, (req, res) => res.json({ user: { name: req.user.name } }));
 
 // ---------- todos ----------
+const STATUSES = ["todo", "doing", "done"];
+const COLS = `id, title, status, to_char(due_date, 'YYYY-MM-DD') AS "dueDate"`;
+
+// returns { value } or { error }
+function parseTodo(body, { partial }) {
+  const value = {};
+  if (body.title !== undefined || !partial) {
+    const title = String(body.title ?? "").trim();
+    if (!title || title.length > 200) return { error: "タイトルは1〜200文字で入力してください" };
+    value.title = title;
+  }
+  if (body.status !== undefined) {
+    if (!STATUSES.includes(body.status)) return { error: "状態は todo / doing / done のいずれかです" };
+    value.status = body.status;
+  }
+  if (body.dueDate !== undefined) {
+    const d = body.dueDate;
+    if (d === null || d === "") {
+      value.dueDate = null;
+    } else {
+      const ok = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)
+        && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+      if (!ok) return { error: "期限は YYYY-MM-DD 形式の実在する日付で指定してください" };
+      value.dueDate = d;
+    }
+  }
+  if (partial && Object.keys(value).length === 0) return { error: "更新する項目がありません" };
+  return { value };
+}
+
 app.get("/api/todos", auth, wrap(async (req, res) => {
-  const { rows } = await pool.query("SELECT id, text, done FROM todos WHERE user_id = $1 ORDER BY id", [req.user.id]);
+  const { rows } = await pool.query(
+    `SELECT ${COLS} FROM todos WHERE user_id = $1 ORDER BY id DESC`, [req.user.id]);
   res.json(rows);
 }));
 
 app.post("/api/todos", auth, wrap(async (req, res) => {
-  const text = String(req.body.text ?? "").trim();
-  if (!text || text.length > 500) return res.status(400).json({ error: "内容は1〜500文字にしてください" });
+  const { value, error } = parseTodo(req.body, { partial: false });
+  if (error) return res.status(400).json({ error });
   const { rows } = await pool.query(
-    "INSERT INTO todos (user_id, text) VALUES ($1, $2) RETURNING id, text, done", [req.user.id, text]);
+    `INSERT INTO todos (user_id, title, due_date) VALUES ($1, $2, $3) RETURNING ${COLS}`,
+    [req.user.id, value.title, value.dueDate ?? null]);
   res.status(201).json(rows[0]);
 }));
 
 app.patch("/api/todos/:id", auth, wrap(async (req, res) => {
-  if (typeof req.body.done !== "boolean") return res.status(400).json({ error: "done は真偽値で指定してください" });
+  const { value, error } = parseTodo(req.body, { partial: true });
+  if (error) return res.status(400).json({ error });
+  const columns = { title: "title", status: "status", dueDate: "due_date" };
+  const sets = [], params = [];
+  for (const [key, col] of Object.entries(columns)) {
+    if (key in value) { params.push(value[key]); sets.push(`${col} = $${params.length}`); }
+  }
+  params.push(req.params.id, req.user.id);
   const { rows } = await pool.query(
-    "UPDATE todos SET done = $1 WHERE id = $2 AND user_id = $3 RETURNING id, text, done",
-    [req.body.done, req.params.id, req.user.id]);
+    `UPDATE todos SET ${sets.join(", ")} WHERE id = $${params.length - 1} AND user_id = $${params.length} RETURNING ${COLS}`,
+    params);
   if (!rows[0]) return res.status(404).json({ error: "見つかりません" });
   res.json(rows[0]);
 }));
@@ -131,10 +170,25 @@ async function init() {
         CREATE TABLE IF NOT EXISTS todos (
           id SERIAL PRIMARY KEY,
           user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-          text TEXT NOT NULL,
-          done BOOLEAN NOT NULL DEFAULT false,
+          title TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'doing', 'done')),
+          due_date DATE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         );
+        -- migrate from the earlier schema (text, done) if present
+        DO $$ BEGIN
+          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'todos' AND column_name = 'text') THEN
+            ALTER TABLE todos RENAME COLUMN text TO title;
+          END IF;
+        END $$;
+        ALTER TABLE todos ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'doing', 'done'));
+        ALTER TABLE todos ADD COLUMN IF NOT EXISTS due_date DATE;
+        DO $$ BEGIN
+          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'todos' AND column_name = 'done') THEN
+            UPDATE todos SET status = 'done' WHERE done;
+            ALTER TABLE todos DROP COLUMN done;
+          END IF;
+        END $$;
         CREATE INDEX IF NOT EXISTS todos_user_idx ON todos (user_id);
       `);
       return;

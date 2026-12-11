@@ -55,40 +55,39 @@ Todo オブジェクト:
 ```json
 {
   "id": 1,
-  "text": "牛乳を買う",
-  "done": false,
-  "dueDate": "2026-12-10",
-  "priority": "medium",
-  "tags": ["買い物", "家"]
+  "title": "牛乳を買う",
+  "status": "todo",
+  "dueDate": "2026-12-10"
 }
 ```
 
 | フィールド | 型 | 説明 |
 |---|---|---|
 | `id` | number | Todo の ID |
-| `text` | string | 1〜500文字 |
-| `done` | boolean | 完了状態 |
-| `dueDate` | string \| null | `YYYY-MM-DD`。なしは null 🔲 |
-| `priority` | `"high"` \| `"medium"` \| `"low"` | 既定は `medium` 🔲 |
-| `tags` | string[] | 最大5個、各1〜20文字。大文字小文字を区別せず重複不可 🔲 |
+| `title` | string | 必須。前後の空白を除いて1〜200文字 |
+| `status` | `"todo"` \| `"doing"` \| `"done"` | 未着手 / 進行中 / 完了。新規は `todo` |
+| `dueDate` | string \| null | 任意。`YYYY-MM-DD`(実在する日付)。なしは null |
+
+優先度とタグは今後追加する 🔲。
 
 ### GET `/api/todos` ✅
-自分の Todo を作成順(古い順)で返す。
+**自分の Todo だけ**を返す。**登録が新しい順**(`id` の降順)。状態ごとのグループ分けはクライアントが行い、各グループ内でもこの順を保つ。
 
 - 成功: 200 Todo の配列
-- 絞り込みはクライアント側で行うため、クエリパラメーターは持たない
+- クエリパラメーターは持たない
 
-### POST `/api/todos` ✅(期限日・優先度・タグは 🔲)
-- 入力: `{ "text": string, "dueDate"?: string | null, "priority"?: string, "tags"?: string[] }`
+### POST `/api/todos` ✅
+- 入力: `{ "title": string, "dueDate"?: string | null }`
+- `status` は指定できない。必ず `todo` で作成される
 - 成功: 201 作成した Todo
-- 失敗: 400
+- 失敗: 400(タイトルが空・長すぎる、期限の形式が不正)
 
-### PATCH `/api/todos/:id` ✅(`done` のみ。他は 🔲)
+### PATCH `/api/todos/:id` ✅
 指定したフィールドだけを更新する(部分更新)。
 
-- 入力: `text` / `done` / `dueDate` / `priority` / `tags` のうち1つ以上
+- 入力: `title` / `status` / `dueDate` のうち1つ以上。`dueDate` に `null` を渡すと期限を消す
 - 成功: 200 更新後の Todo
-- 失敗: 400(不正な値、または更新項目なし)、404
+- 失敗: 400(不正な値、または更新項目なし)、404(存在しない、または他ユーザーの Todo)
 
 ### DELETE `/api/todos/:id` ✅
 - 成功: 204

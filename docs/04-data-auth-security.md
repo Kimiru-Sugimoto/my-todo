@@ -14,22 +14,22 @@
 | `locked_until` | timestamptz | ロック解除時刻。null はロックなし 🔲 |
 | `created_at` | timestamptz | 作成日時 |
 
-### todos ✅(`due_date` `priority` `tags` は 🔲)
+### todos ✅(優先度・タグは 🔲)
 | 列 | 型 | 制約・説明 |
 |---|---|---|
-| `id` | serial | 主キー |
+| `id` | serial | 主キー。大きいほど新しい登録(一覧の並び順に使う) |
 | `user_id` | integer | `users.id` への外部キー。ユーザー削除時に連鎖削除 |
-| `text` | text | 1〜500文字 |
-| `done` | boolean | 既定 false |
+| `title` | text | 1〜200文字 |
+| `status` | text | `todo` / `doing` / `done`。既定 `todo`。CHECK 制約で限定 |
 | `due_date` | date | null 可 |
-| `priority` | text | `high` / `medium` / `low`。既定 `medium`。CHECK 制約で限定 |
-| `tags` | text[] | 既定は空配列。最大5個 |
 | `created_at` | timestamptz | 作成日時 |
+| `priority` | text | `high` / `medium` / `low`。既定 `medium` 🔲 |
+| `tags` | text[] | 既定は空配列。最大5個 🔲 |
 
 索引: `todos(user_id)`。
 
 ### マイグレーション
-現状は起動時の `CREATE TABLE IF NOT EXISTS` のみ。列を追加する際は `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` を同じ起動処理に加え、既存データを壊さない。
+起動時に `CREATE TABLE IF NOT EXISTS` と、`ALTER TABLE ... ADD COLUMN IF NOT EXISTS` による列の追加を行い、既存データを壊さない。旧スキーマ(`text`、`done`)からは、`text` を `title` に改名し、`done = true` の行を `status = 'done'` に変換してから `done` 列を削除する(状態の導入時に実施済み)。
 
 ## 2. 入力ルール
 
@@ -37,8 +37,9 @@
 |---|---|
 | ユーザー名 | 3〜32文字、英数字と `_` `.` `-` のみ。前後の空白は除去 |
 | パスワード | 8〜128文字。文字種の制約なし |
-| Todo 本文 | 前後の空白を除去して 1〜500文字 |
-| 期限日 | 実在する日付の `YYYY-MM-DD` |
+| Todo タイトル | 前後の空白を除去して 1〜200文字 |
+| 期限 | 任意。実在する日付の `YYYY-MM-DD`(`2026-02-30` などは不可) |
+| 状態 | `todo` / `doing` / `done` |
 | 優先度 | `high` / `medium` / `low` |
 | タグ | 前後の空白を除去して 1〜20文字。1件に最大5個。大文字小文字を区別せず重複は1つにまとめる |
 
